@@ -1,0 +1,164 @@
+{% extends 'hms_base.html' %}
+{% block title %}Doctor Dashboard - HMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><i class="bi bi-person-badge-fill me-2"></i>Doctor Dashboard</h1>
+    <div class="page-actions">
+        <span class="topbar-date">{{ now.strftime('%A, %d %B %Y') if now else '' }}</span>
+    </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid four-col">
+    <div class="stat-card stat-blue">
+        <div class="stat-icon"><i class="bi bi-calendar2-check-fill"></i></div>
+        <div class="stat-info">
+            <div class="stat-value">{{ todays_appts|length }}</div>
+            <div class="stat-label">Today's Patients</div>
+        </div>
+    </div>
+    <div class="stat-card stat-green">
+        <div class="stat-icon"><i class="bi bi-check2-circle"></i></div>
+        <div class="stat-info">
+            <div class="stat-value">{{ total_completed }}</div>
+            <div class="stat-label">Total Completed</div>
+        </div>
+    </div>
+    <div class="stat-card stat-orange">
+        <div class="stat-icon"><i class="bi bi-clock-fill"></i></div>
+        <div class="stat-info">
+            <div class="stat-value">{{ upcoming }}</div>
+            <div class="stat-label">Upcoming</div>
+        </div>
+    </div>
+    <div class="stat-card stat-purple">
+        <div class="stat-icon"><i class="bi bi-star-fill"></i></div>
+        <div class="stat-info">
+            <div class="stat-value">{{ avg_rating }} / 5</div>
+            <div class="stat-label">Avg Rating</div>
+        </div>
+    </div>
+</div>
+
+<div class="two-col-grid">
+    <!-- Today's Appointments -->
+    <div class="hms-card">
+        <div class="card-header-row">
+            <h3><i class="bi bi-calendar-day me-2"></i>Today's Schedule</h3>
+            <a href="{{ url_for('appointments') }}" class="btn-hms-outline btn-sm">All Appointments</a>
+        </div>
+        {% if todays_appts %}
+        <div class="appt-list">
+            {% for appt in todays_appts %}
+            <div class="appt-item">
+                <div class="appt-time">{{ appt.appt_time }}</div>
+                <div class="appt-info">
+                    <strong>{{ appt.patient_name }}</strong>
+                    <span>Age {{ appt.age }} &bull; {{ appt.blood_group or 'Unknown' }}</span>
+                    <span class="appt-reason">{{ appt.reason or 'General Checkup' }}</span>
+                </div>
+               <div class="appt-actions">
+    <form method="POST" action="{{ url_for('update_appointment', appt_id=appt.appt_id) }}" style="display:inline">
+        <input type="hidden" name="status" value="Completed">
+        <input type="hidden" name="notes" value="">
+        <button type="submit" class="btn-icon-green" title="Mark Complete">
+            <i class="bi bi-check2"></i>
+        </button>
+    </form>
+    <form method="POST" action="{{ url_for('update_appointment', appt_id=appt.appt_id) }}" style="display:inline; margin-left:5px;">
+        <input type="hidden" name="status" value="Cancelled">
+        <input type="hidden" name="notes" value="">
+        <button type="submit" class="btn-icon-red" title="Cancel Appointment" onclick="return confirm('Cancel this appointment?')">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    </form>
+</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-calendar-x"></i>
+            <p>No appointments scheduled for today.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Weekly Chart -->
+    <div class="hms-card">
+        <div class="card-header-row">
+            <h3><i class="bi bi-bar-chart-fill me-2"></i>Weekly Overview</h3>
+        </div>
+        <div id="weeklyChart" style="height:260px"></div>
+    </div>
+</div>
+
+<!-- Recent Patients -->
+<div class="hms-card">
+    <div class="card-header-row">
+        <h3><i class="bi bi-people-fill me-2"></i>Recent Patients</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="hms-table">
+            <thead>
+                <tr><th>Name</th><th>Age</th><th>Gender</th><th>Blood Group</th><th>Last Visit</th></tr>
+            </thead>
+            <tbody>
+                {% for p in recent_patients %}
+                <tr>
+                    <td><strong>{{ p.full_name }}</strong></td>
+                    <td>{{ p.age }}</td>
+                    <td>{{ p.gender }}</td>
+                    <td><span class="blood-badge">{{ p.blood_group or '-' }}</span></td>
+                    <td>{{ p.last_visit }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="quick-actions">
+    <a href="{{ url_for('add_appointment') }}" class="quick-action-card">
+        <i class="bi bi-calendar-plus-fill"></i>
+        <span>Book Appointment</span>
+    </a>
+    <a href="{{ url_for('prescriptions') }}" class="quick-action-card">
+        <i class="bi bi-file-earmark-medical-fill"></i>
+        <span>Prescriptions</span>
+    </a>
+    <a href="{{ url_for('billing') }}" class="quick-action-card">
+        <i class="bi bi-receipt-cutoff"></i>
+        <span>Billing</span>
+    </a>
+    <a href="{{ url_for('notifications') }}" class="quick-action-card">
+        <i class="bi bi-bell-fill"></i>
+        <span>Notifications</span>
+    </a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+const textColor = isDark ? '#e2e8f0' : '#1e293b';
+const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+
+const weeklyChart = echarts.init(document.getElementById('weeklyChart'));
+weeklyChart.setOption({
+    tooltip: { trigger: 'axis' },
+    grid: { left: '5%', right: '5%', top: '10%', bottom: '15%' },
+    xAxis: { type: 'category', data: {{ weekly_dates|safe }}, axisLabel: { color: textColor, rotate: 30 } },
+    yAxis: { type: 'value', splitLine: { lineStyle: { color: gridColor } }, axisLabel: { color: textColor } },
+    series: [{
+        data: {{ weekly_counts|safe }}, type: 'bar', barMaxWidth: 50,
+        itemStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+            colorStops: [{ offset: 0, color: '#6366f1' }, { offset: 1, color: '#a5b4fc' }] } },
+        borderRadius: [6, 6, 0, 0]
+    }]
+});
+window.addEventListener('resize', () => weeklyChart.resize());
+</script>
+{% endblock %}

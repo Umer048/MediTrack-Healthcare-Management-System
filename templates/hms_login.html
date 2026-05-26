@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Healthcare HMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="{{ url_for('static', filename='hms_style.css') }}" rel="stylesheet">
+</head>
+<body class="auth-page">
+
+<div class="auth-container">
+    <div class="auth-left">
+        <div class="auth-left-content">
+            <div class="auth-logo">
+                <i class="bi bi-heart-pulse-fill"></i>
+                <span>MediCare HMS</span>
+            </div>
+            <h1>Secure Healthcare<br>Management Platform</h1>
+            <p>Centralized patient records, live analytics, role-based access, and intelligent outbreak monitoring.</p>
+            <div class="auth-features">
+                <div class="auth-feature"><i class="bi bi-shield-check-fill"></i> Role-Based Access Control</div>
+                <div class="auth-feature"><i class="bi bi-graph-up-arrow"></i> Live Analytics Dashboards</div>
+                <div class="auth-feature"><i class="bi bi-bell-fill"></i> Real-Time Alerts</div>
+                <div class="auth-feature"><i class="bi bi-file-earmark-medical-fill"></i> Digital Prescriptions</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="auth-right">
+        <div class="auth-card">
+            <div class="auth-card-header">
+                <h2>Welcome Back</h2>
+                <p>Sign in to your account</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} mb-3">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ message }}
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('login') }}">
+                <div class="hms-form-group">
+                    <label>Username</label>
+                    <div class="input-icon-wrap">
+                        <i class="bi bi-person-fill"></i>
+                        <input type="text" name="username" class="hms-input" placeholder="Enter your username" required autofocus>
+                    </div>
+                </div>
+                <div class="hms-form-group">
+                    <label>Password</label>
+                    <div class="input-icon-wrap">
+                        <i class="bi bi-lock-fill"></i>
+                        <input type="password" name="password" class="hms-input" placeholder="Enter your password" required id="pwdInput">
+                        <button type="button" class="pwd-toggle" onclick="togglePwd()">
+                            <i class="bi bi-eye-fill" id="pwdEye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn-hms-primary w-100 mt-3">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+                </button>
+            </form>
+
+            <div class="auth-divider"><span>Demo Credentials</span></div>
+
+            <div class="demo-creds">
+                <div class="demo-cred" onclick="fillCred('admin','admin123')">
+                    <span class="badge-role-admin">Admin</span>
+                    <code>admin / admin123</code>
+                </div>
+                <div class="demo-cred" onclick="fillCred('dr_ahmed','doctor123')">
+                    <span class="badge-role-doctor">Doctor</span>
+                    <code>dr_ahmed / doctor123</code>
+                </div>
+                <div class="demo-cred" onclick="fillCred('patient_ali','patient123')">
+                    <span class="badge-role-patient">Patient</span>
+                    <code>patient_ali / patient123</code>
+                </div>
+            </div>
+
+            <p class="text-center mt-4" style="color:var(--text-muted)">
+                New patient? <a href="{{ url_for('register') }}" style="color:var(--primary)">Register here</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+function fillCred(u, p) {
+    document.querySelector('[name=username]').value = u;
+    document.querySelector('[name=password]').value = p;
+}
+function togglePwd() {
+    const inp = document.getElementById('pwdInput');
+    const eye = document.getElementById('pwdEye');
+    if (inp.type === 'password') { inp.type = 'text'; eye.className = 'bi bi-eye-slash-fill'; }
+    else { inp.type = 'password'; eye.className = 'bi bi-eye-fill'; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+{% extends 'hms_base.html' %}
+{% block title %}Edit Prescription - HMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><i class="bi bi-pencil-square me-2"></i>Edit Prescription</h1>
+    <a href="{{ url_for('prescriptions') }}" class="btn-hms-outline">
+        <i class="bi bi-arrow-left me-1"></i>Back to Prescriptions
+    </a>
+</div>
+
+<div class="hms-card">
+    <div class="card-header-row">
+        <h3>Patient: {{ prescription.patient_name }}</h3>
+        <span class="badge bg-info">Appointment #{{ prescription.appt_id }}</span>
+    </div>
+    <form method="POST" action="{{ url_for('update_prescription', prescription_id=prescription.prescription_id) }}">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="hms-form-group">
+                    <label><i class="bi bi-capsule-pill me-1"></i>Medicine</label>
+                    <select name="medicine_id" class="hms-input" required>
+                        {% for m in medicines %}
+                        <option value="{{ m.medicine_id }}" {% if m.medicine_id == prescription.medicine_id %}selected{% endif %}>
+                            {{ m.medicine_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="hms-form-group">
+                    <label><i class="bi bi-clock-history me-1"></i>Dosage</label>
+                    <input type="text" name="dosage" class="hms-input" value="{{ prescription.dosage }}" required>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="hms-form-group">
+                    <label><i class="bi bi-calendar-range me-1"></i>Duration (days)</label>
+                    <input type="number" name="duration_days" class="hms-input" value="{{ prescription.duration_days }}" min="1" required>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="hms-form-group">
+                    <label><i class="bi bi-chat-left-text me-1"></i>Instructions</label>
+                    <textarea name="instructions" class="hms-input" rows="3">{{ prescription.instructions }}</textarea>
+                </div>
+            </div>
+            <div class="col-12 d-flex gap-3">
+                <button type="submit" class="btn-hms-primary">
+                    <i class="bi bi-save-fill me-1"></i>Update Prescription
+                </button>
+                <a href="{{ url_for('prescriptions') }}" class="btn-hms-outline">Cancel</a>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

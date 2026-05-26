@@ -1,0 +1,84 @@
+{% extends 'hms_base.html' %}
+{% block title %}Book Appointment - HMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><i class="bi bi-calendar-plus-fill me-2"></i>Book Appointment</h1>
+    <a href="{{ url_for('appointments') }}" class="btn-hms-outline">
+        <i class="bi bi-arrow-left me-1"></i>Back
+    </a>
+</div>
+
+<div class="hms-card" style="max-width: 700px; margin: 0 auto;">
+    <form method="POST" action="{{ url_for('add_appointment') }}">
+        <div class="row g-3">
+
+            {% if session.role == 'Admin' or session.role == 'Doctor' %}
+            <div class="col-12">
+                <div class="hms-form-group">
+                    <label><i class="bi bi-person-fill me-1"></i>Patient</label>
+                    <select name="patient_id" class="hms-input" required>
+                        <option value="">Select Patient...</option>
+                        {% for p in patients %}
+                        <option value="{{ p.patient_id }}">{{ p.full_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="col-12">
+                <div class="hms-form-group">
+                    <label><i class="bi bi-person-badge-fill me-1"></i>Doctor</label>
+                    <select name="doctor_id" class="hms-input" required>
+                        <option value="">Select Doctor...</option>
+                        {% for d in doctors %}
+                        <option value="{{ d.doctor_id }}">{{ d.full_name }} — {{ d.specialization }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="hms-form-group">
+                    <label><i class="bi bi-calendar3 me-1"></i>Date</label>
+                    <input type="date" name="appt_date" class="hms-input" required
+                           min="{{ now.strftime('%Y-%m-%d') if now else '' }}">
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="hms-form-group">
+                    <label><i class="bi bi-clock me-1"></i>Time</label>
+                    <select name="appt_time" class="hms-input" required>
+                        <option value="">Select Time...</option>
+                        {% for hour in range(8, 18) %}
+                        {% for minute in ['00', '30'] %}
+                        <option value="{{ '%02d'|format(hour) }}:{{ minute }}:00">
+                            {{ '%02d'|format(hour) }}:{{ minute }}
+                            {% if hour < 12 %}AM{% else %}PM{% endif %}
+                        </option>
+                        {% endfor %}
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-12">
+                <div class="hms-form-group">
+                    <label><i class="bi bi-chat-left-text me-1"></i>Reason / Symptoms</label>
+                    <textarea name="reason" class="hms-input" rows="3"
+                              placeholder="Describe your symptoms or reason for visit..."></textarea>
+                </div>
+            </div>
+
+            <div class="col-12 d-flex gap-3 mt-2">
+                <button type="submit" class="btn-hms-primary">
+                    <i class="bi bi-calendar-check-fill me-2"></i>Confirm Appointment
+                </button>
+                <a href="{{ url_for('appointments') }}" class="btn-hms-outline">Cancel</a>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

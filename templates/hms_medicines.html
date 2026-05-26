@@ -1,0 +1,134 @@
+{% extends 'hms_base.html' %}
+{% block title %}Medicines - HMS{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><i class="bi bi-capsule-pill me-2"></i>Medicine Inventory</h1>
+    <button class="btn-hms-primary" data-bs-toggle="modal" data-bs-target="#addMedModal">
+        <i class="bi bi-plus-lg me-1"></i>Add Medicine
+    </button>
+</div>
+
+<div class="hms-card">
+    <div class="table-responsive">
+        <table class="hms-table">
+            <thead>
+                <tr><th>#</th><th>Medicine</th><th>Category</th><th>Stock</th><th>Unit Price</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for m in medicines %}
+                <tr>
+                    <td>{{ m.medicine_id }}</td>
+                    <td><strong>{{ m.medicine_name }}</strong></td>
+                    <td>{{ m.category }}</td>
+                    <td>
+                        <span class="stock-bar">
+                            <span class="stock-fill {% if m.stock < 5 %}critical{% elif m.stock < 20 %}low{% else %}ok{% endif %}"
+                                  style="width: {{ [m.stock, 100]|min }}%"></span>
+                        </span>
+                        {{ m.stock }}
+                    </td>
+                    <td>Rs. {{ "{:,.2f}".format(m.unit_price) }}</td>
+                    <td>
+                        {% if m.stock < 5 %}
+                        <span class="status-badge status-cancelled">Critical</span>
+                        {% elif m.stock < 20 %}
+                        <span class="status-badge status-rescheduled">Low Stock</span>
+                        {% else %}
+                        <span class="status-badge status-completed">In Stock</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <button class="btn-icon-blue" onclick="showEditMed({{ m.medicine_id }}, {{ m.stock }}, {{ m.unit_price }})">
+                            <i class="bi bi-pencil-fill"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Medicine Modal -->
+<div class="modal fade" id="addMedModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content hms-modal">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Medicine</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('add_medicine') }}">
+                <div class="modal-body">
+                    <div class="hms-form-group">
+                        <label>Medicine Name</label>
+                        <input type="text" name="medicine_name" class="hms-input" required>
+                    </div>
+                    <div class="hms-form-group">
+                        <label>Category</label>
+                        <select name="category" class="hms-input">
+                            <option>Cardiac</option><option>Analgesic</option>
+                            <option>Antibiotic</option><option>Anti-inflammatory</option>
+                            <option>Diabetes</option><option>Gastro</option>
+                            <option>Allergy</option><option>Other</option>
+                        </select>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col">
+                            <div class="hms-form-group">
+                                <label>Stock</label>
+                                <input type="number" name="stock" class="hms-input" min="0" required>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="hms-form-group">
+                                <label>Unit Price (Rs.)</label>
+                                <input type="number" name="unit_price" class="hms-input" step="0.01" min="0" required>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn-hms-primary">Add Medicine</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Medicine Modal -->
+<div class="modal fade" id="editMedModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content hms-modal">
+            <div class="modal-header">
+                <h5 class="modal-title">Update Stock & Price</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="editMedForm">
+                <div class="modal-body">
+                    <div class="hms-form-group">
+                        <label>Stock Quantity</label>
+                        <input type="number" name="stock" id="editMedStock" class="hms-input" min="0" required>
+                    </div>
+                    <div class="hms-form-group">
+                        <label>Unit Price (Rs.)</label>
+                        <input type="number" name="unit_price" id="editMedPrice" class="hms-input" step="0.01" min="0" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn-hms-primary">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function showEditMed(id, stock, price) {
+    document.getElementById('editMedForm').action = '/medicines/update/' + id;
+    document.getElementById('editMedStock').value = stock;
+    document.getElementById('editMedPrice').value = price;
+    new bootstrap.Modal(document.getElementById('editMedModal')).show();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,185 @@
+{% extends 'hms_base.html' %}
+{% block title %}Prescriptions - HMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><i class="bi bi-file-earmark-medical-fill me-2"></i>Prescriptions</h1>
+    {% if session.role == 'Doctor' %}
+    <button class="btn-hms-primary" data-bs-toggle="modal" data-bs-target="#addPrescModal">
+        <i class="bi bi-plus-lg me-1"></i>Add Prescription
+    </button>
+    {% endif %}
+</div>
+
+<div class="hms-card">
+    <div class="table-responsive">
+        <table class="hms-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Patient</th>
+                    <th>Doctor</th>
+                    <th>Medicine</th>
+                    <th>Dosage</th>
+                    <th>Duration</th>
+                    <th>Instructions</th>
+                    <th>Date</th>
+                    <th>Print</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in prescriptions %}
+                <tr>
+                    <td>{{ p.prescription_id }}</td>
+                    <td><strong>{{ p.patient_name }}</strong></td>
+                    <td>{{ p.doctor_name }}</td>
+                    <td>
+                        <span class="medicine-pill">
+                            <i class="bi bi-capsule-pill"></i>{{ p.medicine_name }}
+                        </span>
+                    </td>
+                    <td>{{ p.dosage }}</td>
+                    <td>{{ p.duration_days }} days</td>
+                    <td>{{ p.instructions or '-' }}</td>
+                    <td>{{ p.appt_date }}</td>
+                    <td>
+                        <button class="btn-icon-blue" onclick="printPrescription('{{ p.patient_name }}','{{ p.doctor_name }}','{{ p.medicine_name }}','{{ p.dosage }}','{{ p.duration_days }}','{{ p.instructions }}','{{ p.appt_date }}')" title="Print">
+                            <i class="bi bi-printer-fill"></i>
+                        </button>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('edit_prescription_form', prescription_id=p.prescription_id) }}" class="btn-icon-blue" title="Edit">
+                            <i class="bi bi-pencil-fill"></i>
+                        </a>
+                        <a href="{{ url_for('delete_prescription', prescription_id=p.prescription_id) }}" class="btn-icon-red" onclick="return confirm('Delete this prescription?')" title="Delete">
+                            <i class="bi bi-trash-fill"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Prescription Modal (Multiple Medicines) -->
+{% if session.role == 'Doctor' %}
+<div class="modal fade" id="addPrescModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content hms-modal">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Prescription(s)</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('add_multiple_prescriptions') }}">
+                <div class="modal-body">
+                    <div class="hms-form-group">
+                        <label>Appointment</label>
+                        <select name="appt_id" class="hms-input" required>
+                            <option value="">Select appointment...</option>
+                            {% for a in appts %}
+                            <option value="{{ a.appt_id }}">#{{ a.appt_id }} - {{ a.patient_name }} ({{ a.appt_date }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <hr>
+                    <div id="medicines-container">
+                        <!-- Dynamic medicine rows will appear here -->
+                    </div>
+                    <button type="button" class="btn-hms-outline btn-sm mt-2" onclick="addMedicineRow()">
+                        <i class="bi bi-plus-lg"></i> Add Another Medicine
+                    </button>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-hms-outline" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn-hms-primary">Save All Prescriptions</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function printPrescription(patient, doctor, medicine, dosage, duration, instructions, date) {
+    const w = window.open('', '_blank');
+    w.document.write(`
+        <html><head><title>Prescription</title>
+        <style>
+            body { font-family: Arial, sans-serif; padding: 40px; max-width: 600px; margin: 0 auto; }
+            .header { text-align: center; border-bottom: 3px solid #6366f1; padding-bottom: 20px; margin-bottom: 20px; }
+            .header h1 { color: #6366f1; margin: 0; }
+            .rx { font-size: 48px; font-style: italic; color: #6366f1; }
+            .field { margin: 12px 0; padding: 8px; background: #f8fafc; border-radius: 6px; }
+            .label { font-weight: bold; color: #64748b; font-size: 12px; text-transform: uppercase; }
+            .footer { margin-top: 40px; border-top: 1px solid #e2e8f0; padding-top: 20px; text-align: right; }
+        </style></head><body>
+        <div class="header">
+            <h1>🏥 MediCare HMS</h1>
+            <p>University of Chakwal — Healthcare Management System</p>
+        </div>
+        <div class="rx">℞</div>
+        <div class="field"><div class="label">Patient</div><strong>${patient}</strong></div>
+        <div class="field"><div class="label">Doctor</div><strong>${doctor}</strong></div>
+        <div class="field"><div class="label">Date</div>${date}</div>
+        <div class="field"><div class="label">Medicine</div><strong>${medicine}</strong></div>
+        <div class="field"><div class="label">Dosage</div>${dosage}</div>
+        <div class="field"><div class="label">Duration</div>${duration} days</div>
+        <div class="field"><div class="label">Instructions</div>${instructions || 'As directed'}</div>
+        <div class="footer"><p>Doctor's Signature: ___________________</p></div>
+        <script>window.print();<\/script>
+        </body></html>
+    `);
+    w.document.close();
+}
+
+// Dynamic medicine row addition for multiple prescriptions
+function addMedicineRow() {
+    const container = document.getElementById('medicines-container');
+    const newRow = document.createElement('div');
+    newRow.classList.add('medicine-row', 'mb-3', 'p-2', 'border', 'rounded');
+    newRow.innerHTML = `
+        <div class="row g-2">
+            <div class="col-md-4">
+                <label>Medicine</label>
+                <select name="medicine_id[]" class="hms-input" required>
+                    <option value="">Select</option>
+                    {% for m in medicines %}
+                    <option value="{{ m.medicine_id }}">{{ m.medicine_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label>Dosage</label>
+                <input type="text" name="dosage[]" class="hms-input" placeholder="e.g. 1 tablet twice daily" required>
+            </div>
+            <div class="col-md-2">
+                <label>Duration (days)</label>
+                <input type="number" name="duration_days[]" class="hms-input" min="1" required>
+            </div>
+            <div class="col-md-3">
+                <label>Instructions</label>
+                <input type="text" name="instructions[]" class="hms-input" placeholder="Optional">
+            </div>
+            <div class="col-md-1 d-flex align-items-end">
+                <button type="button" class="btn-icon-red" onclick="this.closest('.medicine-row').remove()">
+                    <i class="bi bi-trash-fill"></i>
+                </button>
+            </div>
+        </div>
+    `;
+    container.appendChild(newRow);
+}
+
+// When the modal opens, add one empty medicine row by default
+document.getElementById('addPrescModal').addEventListener('shown.bs.modal', function () {
+    const container = document.getElementById('medicines-container');
+    if (container.children.length === 0) {
+        addMedicineRow();
+    }
+});
+</script>
+{% endblock %}

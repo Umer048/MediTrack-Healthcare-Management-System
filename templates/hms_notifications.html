@@ -1,0 +1,33 @@
+{% extends 'hms_base.html' %}
+{% block title %}Notifications - HMS{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><i class="bi bi-bell-fill me-2"></i>Notifications</h1>
+</div>
+
+<div class="hms-card">
+    {% if notifications %}
+    <div class="notif-list">
+        {% for n in notifications %}
+        <div class="notif-item {% if not n.is_read %}unread{% endif %}">
+            <div class="notif-icon">
+                <i class="bi bi-bell{% if not n.is_read %}-fill{% endif %}"></i>
+            </div>
+            <div class="notif-content">
+                <p>{{ n.message }}</p>
+                <span class="notif-time">{{ n.created_at }}</span>
+            </div>
+            {% if not n.is_read %}
+            <span class="notif-dot-inline"></span>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-bell-slash-fill"></i>
+        <p>No notifications yet.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

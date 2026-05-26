@@ -1,0 +1,211 @@
+{% extends 'hms_base.html' %}
+{% block title %}Patient Dashboard - HMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><i class="bi bi-person-heart me-2"></i>My Health Portal</h1>
+    <div class="page-actions">
+        <a href="{{ url_for('add_appointment') }}" class="btn-hms-primary">
+            <i class="bi bi-plus-lg me-1"></i>Book Appointment
+        </a>
+    </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+    <div class="stat-card stat-blue">
+        <div class="stat-icon"><i class="bi bi-calendar2-check-fill"></i></div>
+        <div class="stat-info">
+            <div class="stat-value">{{ completed }}</div>
+            <div class="stat-label">Visits Completed</div>
+        </div>
+    </div>
+    <div class="stat-card stat-green">
+        <div class="stat-icon"><i class="bi bi-clock-fill"></i></div>
+        <div class="stat-info">
+            <div class="stat-value">{{ upcoming }}</div>
+            <div class="stat-label">Upcoming</div>
+        </div>
+    </div>
+    <div class="stat-card stat-orange">
+        <div class="stat-icon"><i class="bi bi-receipt-cutoff"></i></div>
+        <div class="stat-info">
+            <div class="stat-value">{{ pending_bills|length }}</div>
+            <div class="stat-label">Pending Bills</div>
+        </div>
+    </div>
+    <div class="stat-card stat-purple">
+        <div class="stat-icon"><i class="bi bi-capsule-pill"></i></div>
+        <div class="stat-info">
+            <div class="stat-value">{{ my_prescriptions|length }}</div>
+            <div class="stat-label">Prescriptions</div>
+        </div>
+    </div>
+</div>
+
+<div class="two-col-grid">
+    <!-- My Appointments -->
+    <div class="hms-card">
+        <div class="card-header-row">
+            <h3><i class="bi bi-calendar2-week-fill me-2"></i>My Appointments</h3>
+            <a href="{{ url_for('appointments') }}" class="btn-hms-outline btn-sm">View All</a>
+        </div>
+        {% if my_appts %}
+        <div class="appt-list">
+            {% for appt in my_appts %}
+            <div class="appt-item">
+                <div class="appt-time">
+                    <div class="appt-date-block">
+                        <span class="appt-day">{{ appt.appt_date.strftime('%d') if appt.appt_date else '' }}</span>
+                        <span class="appt-month">{{ appt.appt_date.strftime('%b') if appt.appt_date else '' }}</span>
+                    </div>
+                </div>
+                <div class="appt-info">
+                    <strong>{{ appt.doctor_name }}</strong>
+                    <span>{{ appt.dept_name }}</span>
+                    <span>{{ appt.appt_time }}</span>
+                </div>
+                <span class="status-badge status-{{ appt.status|lower }}">{{ appt.status }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-calendar-x"></i>
+            <p>No appointments yet. <a href="{{ url_for('add_appointment') }}">Book one now!</a></p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Pending Bills -->
+    <div class="hms-card">
+        <div class="card-header-row">
+            <h3><i class="bi bi-receipt-cutoff me-2"></i>Pending Bills</h3>
+            <a href="{{ url_for('billing') }}" class="btn-hms-outline btn-sm">All Bills</a>
+        </div>
+        {% if pending_bills %}
+        {% for bill in pending_bills %}
+        <div class="bill-item">
+            <div class="bill-info">
+                <strong>Appointment #{{ bill.appt_id }}</strong>
+                <span>{{ bill.appt_date }}</span>
+                <span class="bill-amount">Rs. {{ "{:,.0f}".format(bill.total_amount) }}</span>
+                <span class="bill-paid">Paid: Rs. {{ "{:,.0f}".format(bill.paid_amount) }}</span>
+            </div>
+            <div>
+                <span class="status-badge status-{{ bill.payment_status|lower }}">{{ bill.payment_status }}</span>
+                <button class="btn-hms-primary btn-sm ms-2" onclick="showPayModal({{ bill.bill_id }}, {{ bill.total_amount - bill.paid_amount }})">
+                    Pay Now
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-check-circle-fill text-success"></i>
+            <p>All bills are cleared!</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- My Prescriptions -->
+<div class="hms-card">
+    <div class="card-header-row">
+        <h3><i class="bi bi-file-earmark-medical-fill me-2"></i>My Prescriptions</h3>
+        <a href="{{ url_for('prescriptions') }}" class="btn-hms-outline btn-sm">View All</a>
+    </div>
+    <div class="table-responsive">
+        <table class="hms-table">
+            <thead>
+                <tr><th>Medicine</th><th>Doctor</th><th>Dosage</th><th>Duration</th><th>Instructions</th><th>Date</th></tr>
+            </thead>
+            <tbody>
+                {% for p in my_prescriptions %}
+                <tr>
+                    <td><strong>{{ p.medicine_name }}</strong></td>
+                    <td>{{ p.doctor_name }}</td>
+                    <td>{{ p.dosage }}</td>
+                    <td>{{ p.duration_days }} days</td>
+                    <td>{{ p.instructions or '-' }}</td>
+                    <td>{{ p.appt_date }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Rate Doctor -->
+<div class="hms-card">
+    <div class="card-header-row">
+        <h3><i class="bi bi-star-fill me-2"></i>Rate Your Doctor</h3>
+    </div>
+    <form method="POST" action="{{ url_for('rate_doctor') }}" class="rating-form">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label>Select Doctor</label>
+                <select name="doctor_id" class="hms-input" required>
+                    <option value="">Choose doctor...</option>
+                    {% for appt in my_appts %}
+                    {% if appt.status == 'Completed' %}
+                    <option value="{{ appt.appt_id }}">{{ appt.doctor_name }}</option>
+                    {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label>Rating</label>
+                <select name="rating" class="hms-input" required>
+                    <option value="5">⭐⭐⭐⭐⭐ (5)</option>
+                    <option value="4">⭐⭐⭐⭐ (4)</option>
+                    <option value="3">⭐⭐⭐ (3)</option>
+                    <option value="2">⭐⭐ (2)</option>
+                    <option value="1">⭐ (1)</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label>Feedback</label>
+                <input type="text" name="feedback" class="hms-input" placeholder="Your feedback...">
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn-hms-primary w-100">Submit Rating</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Pay Modal -->
+<div class="modal fade" id="payModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content hms-modal">
+            <div class="modal-header">
+                <h5 class="modal-title">Make Payment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="payForm">
+                <div class="modal-body">
+                    <div class="hms-form-group">
+                        <label>Amount to Pay (Rs.)</label>
+                        <input type="number" name="amount" class="hms-input" id="payAmount" min="1" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn-hms-primary">Confirm Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showPayModal(billId, dueAmount) {
+    document.getElementById('payForm').action = '/billing/pay/' + billId;
+    document.getElementById('payAmount').value = Math.round(dueAmount);
+    document.getElementById('payAmount').max = Math.round(dueAmount);
+    new bootstrap.Modal(document.getElementById('payModal')).show();
+}
+</script>
+{% endblock %}

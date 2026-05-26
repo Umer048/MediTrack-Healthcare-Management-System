@@ -1,0 +1,120 @@
+{% extends 'hms_base.html' %}
+{% block title %}Billing - HMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><i class="bi bi-receipt-cutoff me-2"></i>Billing</h1>
+</div>
+
+<div class="hms-card">
+    <div class="table-responsive">
+        <table class="hms-table">
+            <thead>
+                <tr>
+                    <th>Bill #</th>
+                    <th>Patient</th>
+                    <th>Doctor</th>
+                    <th>Appt Date</th>
+                    <th>Total (Rs.)</th>
+                    <th>Paid (Rs.)</th>
+                    <th>Balance</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in bills %}
+                <tr>
+                    <td>{{ b.bill_id }}</td>
+                    <td><strong>{{ b.patient_name }}</strong></td>
+                    <td>{{ b.doctor_name }}</td>
+                    <td>{{ b.appt_date }}</td>
+                    <td>{{ "{:,.0f}".format(b.total_amount) }}</td>
+                    <td>{{ "{:,.0f}".format(b.paid_amount) }}</td>
+                    <td class="{% if (b.total_amount - b.paid_amount) > 0 %}text-danger fw-bold{% else %}text-success{% endif %}">
+                        {{ "{:,.0f}".format(b.total_amount - b.paid_amount) }}
+                    </td>
+                    <td><span class="status-badge status-{{ b.payment_status|lower }}">{{ b.payment_status }}</span></td>
+                    <td>
+                        {% if b.payment_status != 'Paid' and session.role == 'Patient' %}
+                        <button class="btn-hms-primary btn-sm"
+                            onclick="showPayModal({{ b.bill_id }}, {{ b.total_amount - b.paid_amount }})">
+                            Pay
+                        </button>
+                        {% endif %}
+                        {% if session.role == 'Admin' %}
+                        <button class="btn-icon-blue"
+                            onclick="showEditModal({{ b.bill_id }}, {{ b.total_amount }})">
+                            <i class="bi bi-pencil-fill"></i>
+                        </button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Pay Modal -->
+<div class="modal fade" id="payModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content hms-modal">
+            <div class="modal-header">
+                <h5 class="modal-title">Make Payment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="payForm">
+                <div class="modal-body">
+                    <div class="hms-form-group">
+                        <label>Amount (Rs.)</label>
+                        <input type="number" name="amount" class="hms-input" id="payAmount" min="1" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn-hms-primary">Pay Now</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Bill Modal (Admin) -->
+<div class="modal fade" id="editBillModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content hms-modal">
+            <div class="modal-header">
+                <h5 class="modal-title">Update Bill Amount</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="editBillForm">
+                <div class="modal-body">
+                    <div class="hms-form-group">
+                        <label>Total Amount (Rs.)</label>
+                        <input type="number" name="total_amount" class="hms-input" id="editAmount" min="0" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn-hms-primary">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showPayModal(billId, due) {
+    document.getElementById('payForm').action = '/billing/pay/' + billId;
+    document.getElementById('payAmount').value = Math.round(due);
+    document.getElementById('payAmount').max = Math.round(due);
+    new bootstrap.Modal(document.getElementById('payModal')).show();
+}
+function showEditModal(billId, total) {
+    document.getElementById('editBillForm').action = '/billing/update/' + billId;
+    document.getElementById('editAmount').value = total;
+    new bootstrap.Modal(document.getElementById('editBillModal')).show();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,211 @@
+{% extends 'hms_base.html' %}
+{% block title %}Admin Dashboard - HMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><i class="bi bi-grid-fill me-2"></i>Admin Dashboard</h1>
+    <div class="page-actions">
+        <a href="{{ url_for('export_appointments_csv') }}" class="btn-hms-outline">
+            <i class="bi bi-download me-1"></i>Export CSV
+        </a>
+        <a href="{{ url_for('add_appointment') }}" class="btn-hms-primary">
+            <i class="bi bi-plus-lg me-1"></i>New Appointment
+        </a>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card stat-blue">
+        <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+        <div class="stat-info">
+            <div class="stat-value">{{ total_patients }}</div>
+            <div class="stat-label">Total Patients</div>
+        </div>
+        <div class="stat-trend up"><i class="bi bi-arrow-up-right"></i></div>
+    </div>
+    <div class="stat-card stat-green">
+        <div class="stat-icon"><i class="bi bi-person-badge-fill"></i></div>
+        <div class="stat-info">
+            <div class="stat-value">{{ total_doctors }}</div>
+            <div class="stat-label">Active Doctors</div>
+        </div>
+        <div class="stat-trend up"><i class="bi bi-arrow-up-right"></i></div>
+    </div>
+    <div class="stat-card stat-orange">
+        <div class="stat-icon"><i class="bi bi-calendar2-check-fill"></i></div>
+        <div class="stat-info">
+            <div class="stat-value">{{ today_appts }}</div>
+            <div class="stat-label">Today's Appointments</div>
+        </div>
+    </div>
+    <div class="stat-card stat-purple">
+        <div class="stat-icon"><i class="bi bi-currency-rupee"></i></div>
+        <div class="stat-info">
+            <div class="stat-value">Rs. {{ "{:,.0f}".format(total_revenue) }}</div>
+            <div class="stat-label">Total Revenue</div>
+        </div>
+        <div class="stat-trend up"><i class="bi bi-arrow-up-right"></i></div>
+    </div>
+</div>
+
+<!-- Alerts Section -->
+{% if low_stock %}
+<div class="alert-section">
+    <div class="section-title">
+        <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>
+        Low Stock Alerts
+        <span class="badge bg-warning text-dark ms-2">{{ low_stock|length }}</span>
+    </div>
+    <div class="alert-pills">
+        {% for med in low_stock %}
+        <div class="alert-pill">
+            <i class="bi bi-capsule-pill"></i>
+            <strong>{{ med.medicine_name }}</strong>
+            <span class="stock-count {% if med.stock < 5 %}critical{% endif %}">{{ med.stock }} left</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% if pending_bills > 0 %}
+<div class="alert-section warning">
+    <div class="section-title">
+        <i class="bi bi-receipt-cutoff text-danger me-2"></i>
+        {{ pending_bills }} Pending Bill(s) — 
+        <a href="{{ url_for('billing') }}" style="color:var(--danger)">View All</a>
+    </div>
+</div>
+{% endif %}
+
+<!-- Charts Row -->
+<div class="charts-grid">
+    <div class="chart-card large">
+        <div class="chart-header">
+            <h3>Appointments by Month</h3>
+        </div>
+        <div id="apptChart" style="height:280px"></div>
+    </div>
+    <div class="chart-card">
+        <div class="chart-header">
+            <h3>By Department</h3>
+        </div>
+        <div id="deptChart" style="height:280px"></div>
+    </div>
+    <div class="chart-card">
+        <div class="chart-header">
+            <h3>Revenue Trend</h3>
+        </div>
+        <div id="revenueChart" style="height:280px"></div>
+    </div>
+    <div class="chart-card">
+        <div class="chart-header">
+            <h3>Appointment Status</h3>
+        </div>
+        <div id="statusChart" style="height:280px"></div>
+    </div>
+</div>
+
+<!-- Recent Appointments Table -->
+<div class="hms-card">
+    <div class="card-header-row">
+        <h3>Recent Appointments</h3>
+        <a href="{{ url_for('appointments') }}" class="btn-hms-outline btn-sm">View All</a>
+    </div>
+    <div class="table-responsive">
+        <table class="hms-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Patient</th>
+                    <th>Doctor</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in recent_appts %}
+                <tr>
+                    <td>{{ a.appt_id }}</td>
+                    <td><strong>{{ a.patient }}</strong></td>
+                    <td>{{ a.doctor }}</td>
+                    <td>{{ a.appt_date }}</td>
+                    <td>{{ a.appt_time }}</td>
+                    <td><span class="status-badge status-{{ a.status|lower }}">{{ a.status }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+const textColor = isDark ? '#e2e8f0' : '#1e293b';
+const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+
+// Appointments Bar Chart
+const apptChart = echarts.init(document.getElementById('apptChart'));
+apptChart.setOption({
+    tooltip: { trigger: 'axis' },
+    grid: { left: '5%', right: '5%', top: '10%', bottom: '15%' },
+    xAxis: { type: 'category', data: {{ appt_by_month|safe }}, axisLabel: { color: textColor } },
+    yAxis: { type: 'value', splitLine: { lineStyle: { color: gridColor } }, axisLabel: { color: textColor } },
+    series: [{ data: {{ appt_counts|safe }}, type: 'bar', barMaxWidth: 40,
+        itemStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+            colorStops: [{ offset: 0, color: '#6366f1' }, { offset: 1, color: '#818cf8' }] } },
+        borderRadius: [6, 6, 0, 0] }]
+});
+
+// Department Pie
+const deptChart = echarts.init(document.getElementById('deptChart'));
+deptChart.setOption({
+    tooltip: { trigger: 'item' },
+    legend: { bottom: '5%', textStyle: { color: textColor } },
+    series: [{ type: 'pie', radius: ['40%', '70%'], center: ['50%', '45%'],
+        data: {{ dept_labels|safe }}.map((l, i) => ({ name: l, value: {{ dept_data|safe }}[i] })),
+        label: { show: false },
+        itemStyle: { borderRadius: 6 }
+    }]
+});
+
+// Revenue Line Chart
+const revChart = echarts.init(document.getElementById('revenueChart'));
+revChart.setOption({
+    tooltip: { trigger: 'axis', formatter: 'Rs. {c}' },
+    grid: { left: '5%', right: '5%', top: '10%', bottom: '15%' },
+    xAxis: { type: 'category', data: {{ revenue_months|safe }}, axisLabel: { color: textColor } },
+    yAxis: { type: 'value', splitLine: { lineStyle: { color: gridColor } }, axisLabel: { color: textColor } },
+    series: [{ data: {{ revenue_data|safe }}, type: 'line', smooth: true,
+        areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+            colorStops: [{ offset: 0, color: 'rgba(16,185,129,0.3)' }, { offset: 1, color: 'rgba(16,185,129,0)' }] } },
+        lineStyle: { color: '#10b981', width: 3 },
+        itemStyle: { color: '#10b981' },
+        symbol: 'circle', symbolSize: 8
+    }]
+});
+
+// Status Pie
+const statusChart = echarts.init(document.getElementById('statusChart'));
+const statusColors = { 'Completed': '#10b981', 'Scheduled': '#6366f1', 'Cancelled': '#ef4444', 'Rescheduled': '#f59e0b' };
+statusChart.setOption({
+    tooltip: { trigger: 'item' },
+    legend: { bottom: '5%', textStyle: { color: textColor } },
+    series: [{ type: 'pie', radius: '65%', center: ['50%', '45%'],
+        data: {{ status_labels|safe }}.map((l, i) => ({
+            name: l, value: {{ status_data|safe }}[i],
+            itemStyle: { color: statusColors[l] || '#94a3b8' }
+        })),
+        label: { show: false }
+    }]
+});
+
+window.addEventListener('resize', () => {
+    apptChart.resize(); deptChart.resize(); revChart.resize(); statusChart.resize();
+});
+</script>
+{% endblock %}
